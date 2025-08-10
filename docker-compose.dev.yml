@@ -1,0 +1,55 @@
+version: '3.8'
+
+name: cvloop-dev
+
+services:
+  # Backend Service (FastAPI) - Development
+  backend:
+    build:
+      context: ./loopCV
+      dockerfile: Dockerfile
+    container_name: cvloop-backend-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONPATH=/app
+      - FASTAPI_ENV=development
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+    env_file:
+      - .env
+    volumes:
+      - ./loopCV:/app
+      - backend_uploads:/app/data
+    restart: unless-stopped
+    networks:
+      - cvloop-network
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  # Frontend Service (React + Vite) - Development
+  frontend:
+    build:
+      context: ./fe-cvloop
+      dockerfile: Dockerfile.dev
+    container_name: cvloop-frontend-dev
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - cvloop-network
+    volumes:
+      - ./fe-cvloop:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+
+# Networks
+networks:
+  cvloop-network:
+    driver: bridge
+
+# Volumes
+volumes:
+  backend_uploads:
+    driver: local
